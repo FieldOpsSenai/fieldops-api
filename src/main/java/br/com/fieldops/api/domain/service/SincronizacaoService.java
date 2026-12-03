@@ -10,6 +10,7 @@ import br.com.fieldops.api.domain.repository.LocalRepository;
 import br.com.fieldops.api.domain.repository.ModeloInspecaoRepository;
 import br.com.fieldops.api.domain.repository.RegistroSincronizacaoRepository;
 import br.com.fieldops.api.domain.repository.RespostaInspecaoRepository;
+import br.com.fieldops.api.domain.repository.InspecaoSnapshotItemRepository;
 import br.com.fieldops.api.presentation.dto.SincronizacaoDadosResponseDTO;
 import br.com.fieldops.api.presentation.dto.SincronizacaoLoteRequestDTO;
 import org.springframework.stereotype.Service;
@@ -26,19 +27,22 @@ public class SincronizacaoService {
     private final InspecaoRepository inspecaoRepository;
     private final RespostaInspecaoRepository respostaInspecaoRepository;
     private final RegistroSincronizacaoRepository registroSincronizacaoRepository;
+    private final InspecaoSnapshotItemRepository snapshotRepository;
 
     public SincronizacaoService(ModeloInspecaoRepository modeloInspecaoRepository,
                                 LocalRepository localRepository,
                                 EquipamentoRepository equipamentoRepository,
                                 InspecaoRepository inspecaoRepository,
                                 RespostaInspecaoRepository respostaInspecaoRepository,
-                                RegistroSincronizacaoRepository registroSincronizacaoRepository) {
+                                RegistroSincronizacaoRepository registroSincronizacaoRepository,
+                                InspecaoSnapshotItemRepository snapshotRepository) {
         this.modeloInspecaoRepository = modeloInspecaoRepository;
         this.localRepository = localRepository;
         this.equipamentoRepository = equipamentoRepository;
         this.inspecaoRepository = inspecaoRepository;
         this.respostaInspecaoRepository = respostaInspecaoRepository;
         this.registroSincronizacaoRepository = registroSincronizacaoRepository;
+        this.snapshotRepository = snapshotRepository;
     }
 
     @Transactional(readOnly = true)
@@ -78,7 +82,16 @@ public class SincronizacaoService {
             for (var respDto : loteDto.respostas()) {
                 RespostaInspecao resposta = new RespostaInspecao();
                 resposta.setInspecao(inspecao);
-                resposta.setItemModeloId(respDto.itemModeloId());
+                // Clientes novos enviam o ID do snapshot explicitamente. O campo antigo
+                // permanece compatível com versões anteriores do aplicativo.
+                Long itemId = respDto.snapshotItemId();
+                if (itemId != null) {
+                    snapshotRepository.findByIdAndInspecaoId(itemId, inspecao.getId())
+                            .orElseThrow(() -> new IllegalArgumentException("O item informado não pertence à inspeção."));
+                } else {
+                    itemId = respDto.itemModeloId();
+                }
+                resposta.setItemModeloId(itemId);
                 resposta.setValor(respDto.valorResposta());
                 resposta.setObservacao(respDto.obsItem());
                 
