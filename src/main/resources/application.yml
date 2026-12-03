@@ -5,6 +5,11 @@ spring:
   application:
     name: fieldops-api
 
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/fieldops_db}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}

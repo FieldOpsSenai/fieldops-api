@@ -11,6 +11,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -99,6 +100,17 @@ public class GlobalExceptionHandler {
             erros.put(error.getField(), error.getDefaultMessage());
         }
         return ResponseEntity.badRequest().body(erros);
+    }
+
+    // Trata upload de arquivo acima do limite configurado -> HTTP 413
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> tratarMaxUploadSizeExceeded(MaxUploadSizeExceededException ex) {
+        Map<String, Object> resposta = new HashMap<>();
+        resposta.put("timestamp", LocalDateTime.now(ZoneId.of("America/Sao_Paulo")));
+        resposta.put("status", HttpStatus.PAYLOAD_TOO_LARGE.value());
+        resposta.put("erro", "Arquivo Muito Grande");
+        resposta.put("mensagem", "O arquivo enviado excede o tamanho máximo permitido (10MB por arquivo / 20MB por requisição).");
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(resposta);
     }
 
     // Trata erros inesperados do servidor -> HTTP 500
