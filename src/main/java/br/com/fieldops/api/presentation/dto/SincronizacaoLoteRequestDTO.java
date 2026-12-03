@@ -13,6 +13,7 @@ public record SincronizacaoLoteRequestDTO(
     public record RespostaItemDTO(
         Long itemModeloId,
         String valorResposta,
-        String obsItem
+        String obsItem,
+        Long snapshotItemId
     ) {}
 }
